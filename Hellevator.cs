@@ -1,57 +1,36 @@
-private void HellevatorCommand(CommandArgs args)
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using TerrariaApi.Server;
+using TShockAPI;
+
+namespace HellevatorPlugin // <-- Di luar namespace jangan pakai private/public!
 {
-    TSPlayer player = args.Player;
-    if (player == null || !player.Active) return;
-
-    // Contoh penggunaan: /hellevator start [tileID]
-    // Kalau tidak diisi, default pakai Bubble (misal TileID.Bubble atau ID custom)
-    int customTileID = TileID.Bubble; 
-
-    if (args.Parameters.Count > 1 && int.TryParse(args.Parameters[1], out int parsedID))
+    [ApiVersion(2, 1)]
+    public class Hellevator : TerrariaPlugin // <-- Modifier 'public' atau 'private' HANYA valid di dalam class/method/property
     {
-        customTileID = parsedID;
-    }
+        public override string Name => "Hellevator";
+        public override string Author => "Custom";
+        public override Version Version => new Version(1, 0, 0);
+        public override string Description => "Custom Hellevator with Bubble walls";
 
-    int startX = (int)(player.TPlayer.position.X / 16f);
-    int startY = (int)(player.TPlayer.position.Y / 16f);
+        public Hellevator(Main game) : base(game) { }
 
-    // Batas sampai lapisan Underworld (mulai dari Main.maxTilesY - 250 atau area lava)
-    int targetY = Main.maxTilesY - 250; 
-
-    for (int y = startY; y < targetY; y++)
-    {
-        for (int x = startX - 3; x <= startX + 3; x++)
+        public override void Initialize()
         {
-            if (!WorldGen.InWorld(x, y)) continue;
+            Commands.ChatCommands.Add(new Command("hellevator.use", HellevatorCommand, "hellevator"));
+        }
 
-            bool isLeftWall = (x == startX - 3);
-            bool isRightWall = (x == startX + 3);
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+        }
 
-            if (isLeftWall || isRightWall)
-            {
-                // Pasang dinding pembatas sesuai material yang di-custom
-                WorldGen.KillTile(x, y, true, false, false);
-                WorldGen.PlaceTile(x, y, (ushort)customTileID, true, true, -1, 0); 
-                
-                // Hapus air di area dinding supaya air tidak bocor
-                Main.tile[x, y].liquid = 0;
-            }
-            else
-            {
-                // Bagian tengah jalur (lebar 5 blok): Hancurkan blok dan kosongkan airnya
-                WorldGen.KillTile(x, y, true, false, false);
-                Main.tile[x, y].liquid = 0;
-                
-                // Pasang tali (Rope) tepat di tengah sumbu X pemain
-                if (x == startX)
-                {
-                    WorldGen.PlaceTile(x, y, TileID.Rope, true, true, -1, 0);
-                }
-            }
+        private void HellevatorCommand(CommandArgs args)
+        {
+            // Logika command hellevator kamu di sini...
         }
     }
-
-    // Refresh area dunia supaya langsung terlihat perubahannya oleh player
-    TSPlayer.All.SendTileRect((short)(startX - 4), (short)startY, (byte)9, (byte)(targetY - startY));
-    player.SendSuccessMessage($"[Hellevator] Berhasil membuat jalur sampai Underworld dengan dinding (Tile ID: {customTileID})!");
 }
